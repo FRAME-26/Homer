@@ -1,0 +1,3 @@
+# Core Infrastructure: pnpm workspace configuration for monorepo management
+packages:
+  - "packages/frontend"

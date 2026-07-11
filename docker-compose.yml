@@ -1,0 +1,51 @@
+# Core Infrastructure: Docker Compose for development environment
+# MVP Placeholder: SQLite only, no PostgreSQL yet. All services run directly for dev speed.
+# Usage: docker-compose up -d
+# Or run services individually for faster development iteration.
+
+version: "3.8"
+
+services:
+  backend:
+    build:
+      context: ./packages/backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./packages/backend:/app
+      - backend_data:/app/data
+    environment:
+      - DATABASE_URL=sqlite+aiosqlite:///./data/production.db
+      - AI_SERVICE_URL=http://ai-service:8001
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  frontend:
+    build:
+      context: ./packages/frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./packages/frontend:/app
+      - /app/node_modules
+      - /app/.next
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+      - NEXT_PUBLIC_WS_URL=ws://localhost:8000
+    command: pnpm dev
+
+  ai-service:
+    build:
+      context: ./packages/ai-service
+      dockerfile: Dockerfile
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./packages/ai-service:/app
+    environment:
+      - BACKEND_URL=http://backend:8000
+    command: python -m src.main
+
+volumes:
+  backend_data:
