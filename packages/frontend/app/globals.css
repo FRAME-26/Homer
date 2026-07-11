@@ -1,14 +1,241 @@
+/* ============================================================
+   Swiss Style Design System — Autonomous AI Production Director
+   Principles: grid, asymmetry, Helvetica, red/black/white
+   ============================================================ */
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* ---- Swiss Type System ---- */
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500;600;700;800;900&display=swap');
+
 :root {
-  --foreground: #ffffff;
-  --background: #0a0a0f;
+  /* Swiss palette */
+  --swiss-white: #f8f8f6;
+  --swiss-black: #111111;
+  --swiss-red: #da291c;
+  --swiss-gray-100: #e8e8e4;
+  --swiss-gray-200: #c8c8c4;
+  --swiss-gray-300: #a8a8a4;
+  --swiss-gray-400: #787874;
+  --swiss-gray-500: #585854;
+  --swiss-gray-600: #383834;
+  --swiss-gray-700: #282824;
+  --swiss-gray-800: #1a1a18;
+  --swiss-gray-900: #0e0e0c;
+
+  /* Typography */
+  --font-sans: 'Helvetica Neue', 'Archivo', 'Helvetica', 'Arial', sans-serif;
+  --font-weight-light: 300;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+  --font-weight-black: 900;
+
+  /* Spacing grid (8px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-8: 48px;
+  --space-10: 64px;
+  --space-12: 80px;
+
+  /* Swiss grid */
+  --grid-column: 1fr;
+  --grid-gap: var(--space-5);
+}
+
+/* ---- Global Reset ---- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: var(--swiss-black);
+  background: var(--swiss-white);
+  font-family: var(--font-sans);
+  font-weight: var(--font-weight-regular);
+  font-size: 14px;
+  line-height: 1.6;
+  letter-spacing: 0.01em;
+}
+
+/* ---- Swiss Typography Utilities ---- */
+.swiss-h1 {
+  font-weight: var(--font-weight-black);
+  font-size: clamp(32px, 5vw, 56px);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+}
+
+.swiss-h2 {
+  font-weight: var(--font-weight-bold);
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--swiss-gray-400);
+}
+
+.swiss-h3 {
+  font-weight: var(--font-weight-bold);
+  font-size: 9px;
+  line-height: 1;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--swiss-gray-400);
+}
+
+.swiss-body {
+  font-weight: var(--font-weight-light);
+  font-size: 13px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+}
+
+.swiss-label {
+  font-weight: var(--font-weight-medium);
+  font-size: 9px;
+  line-height: 1;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+/* ---- Swiss Input ---- */
+.swiss-input {
+  font-family: var(--font-sans);
+  font-weight: var(--font-weight-regular);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: var(--swiss-black);
+  background: transparent;
+  border: 1px solid var(--swiss-gray-200);
+  padding: 12px 14px;
+  outline: none;
+  transition: border-color 0.15s ease;
+  width: 100%;
+}
+
+.swiss-input::placeholder {
+  color: var(--swiss-gray-300);
+  font-weight: var(--font-weight-light);
+}
+
+.swiss-input:focus {
+  border-color: var(--swiss-black);
+}
+
+/* ---- Swiss Button ---- */
+.swiss-btn {
+  font-family: var(--font-sans);
+  font-weight: var(--font-weight-bold);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 13px 28px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.swiss-btn:active {
+  transform: scale(0.97);
+}
+
+.swiss-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.swiss-btn-primary {
+  background: var(--swiss-black);
+  color: var(--swiss-white);
+}
+
+.swiss-btn-primary:hover:not(:disabled) {
+  background: var(--swiss-red);
+}
+
+.swiss-btn-secondary {
+  background: transparent;
+  color: var(--swiss-black);
+  border: 1px solid var(--swiss-gray-200);
+}
+
+.swiss-btn-secondary:hover:not(:disabled) {
+  border-color: var(--swiss-black);
+}
+
+.swiss-btn-danger {
+  background: var(--swiss-red);
+  color: var(--swiss-white);
+}
+
+/* ---- Swiss Card ---- */
+.swiss-card {
+  background: var(--swiss-white);
+  border: 1px solid var(--swiss-gray-100);
+}
+
+/* ---- Swiss Status Dot ---- */
+.swiss-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.swiss-dot--active {
+  background: #111;
+}
+
+.swiss-dot--inactive {
+  background: var(--swiss-gray-200);
+}
+
+/* ---- Swiss Red Accent Bar ---- */
+.swiss-accent {
+  width: 24px;
+  height: 3px;
+  background: var(--swiss-red);
+  display: block;
+}
+
+/* ---- Selection ---- */
+::selection {
+  background: var(--swiss-black);
+  color: var(--swiss-white);
+}
+
+/* ---- Scrollbar (Swiss minimal) ---- */
+::-webkit-scrollbar {
+  width: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--swiss-gray-200);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--swiss-gray-300);
 }

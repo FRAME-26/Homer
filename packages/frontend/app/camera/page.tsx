@@ -21,7 +21,7 @@ function CameraContent() {
   const clientRef = useRef<SignalingClient | null>(null);
 
   const [connected, setConnected] = useState(false);
-  const [cameraLabel, setCameraLabel] = useState('主讲人');
+  const [cameraLabel, setCameraLabel] = useState('Speaker');
   const [sessionId, setSessionId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [cameraActive, setCameraActive] = useState(false);
@@ -42,7 +42,7 @@ function CameraContent() {
       setError(null);
     } catch (err) {
       console.error('[Camera] Failed to access camera:', err);
-      setError('无法访问摄像头，请检查摄像头权限。');
+      setError('Camera access denied. Please check your permissions.');
     }
   }, []);
 
@@ -51,7 +51,7 @@ function CameraContent() {
     setError(null);
 
     if (!sessionId.trim()) {
-      setError('请输入 Session ID。');
+      setError('Please enter a Session ID.');
       return;
     }
 
@@ -97,110 +97,145 @@ function CameraContent() {
   }, []);
 
   return (
-    <main className="flex min-h-screen flex-col items-center p-6">
-      <div className="w-full max-w-3xl">
-        {/* Header */}
-        <div className="mb-6 flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-bold text-white">Camera Feed</h1>
-            <p className="text-sm text-gray-400">
-              房间: <span className="text-indigo-400">{roomId}</span>
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <span
-              className={`inline-block h-2.5 w-2.5 rounded-full ${
-                connected ? 'bg-green-500' : 'bg-red-500'
-              }`}
-            />
-            <span className="text-sm text-gray-400">
-              {connected ? '已连接' : '未连接'}
-            </span>
+    <main className="flex min-h-screen flex-col" style={{ background: 'var(--swiss-white)' }}>
+      {/* Red accent bar */}
+      <div className="swiss-accent" style={{ width: '100%', height: 4 }} />
+
+      {/* Header */}
+      <header
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '14px 24px',
+          borderBottom: '1px solid var(--swiss-gray-100)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <span className="swiss-h2" style={{ color: 'var(--swiss-black)', letterSpacing: '0.08em' }}>
+            Camera Feed
+          </span>
+          <span style={{ color: 'var(--swiss-gray-200)', fontSize: 12 }}>|</span>
+          <span className="swiss-label" style={{ color: 'var(--swiss-gray-400)' }}>
+            Room: <span style={{ color: 'var(--swiss-black)', fontWeight: 500 }}>{roomId}</span>
+          </span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span className={`swiss-dot ${connected ? 'swiss-dot--active' : 'swiss-dot--inactive'}`} />
+          <span className="swiss-label" style={{ color: 'var(--swiss-gray-400)' }}>
+            {connected ? 'Connected' : 'Disconnected'}
+          </span>
+        </div>
+      </header>
+
+      <div className="flex flex-1 px-6 py-8" style={{ gap: 32 }}>
+        {/* Left: Video Preview */}
+        <div className="flex-1">
+          <div
+            style={{
+              position: 'relative',
+              background: 'var(--swiss-black)',
+              aspectRatio: '16 / 9',
+              overflow: 'hidden',
+            }}
+          >
+            {cameraActive ? (
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+              />
+            ) : (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  height: '100%',
+                }}
+              >
+                <div style={{ textAlign: 'center' }}>
+                  <span className="swiss-label" style={{ color: 'var(--swiss-gray-500)', marginBottom: 8, display: 'block' }}>
+                    Camera Offline
+                  </span>
+                  <span className="swiss-body" style={{ color: 'var(--swiss-gray-500)' }}>
+                    Click <strong>Start Camera</strong> to activate
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Video preview */}
-        <div className="relative mb-6 overflow-hidden rounded-2xl bg-gray-900 shadow-2xl shadow-black/50">
-          {cameraActive ? (
-            <video
-              ref={videoRef}
-              autoPlay
-              playsInline
-              muted
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <div className="flex aspect-video items-center justify-center">
-              <div className="text-center text-gray-500">
-                <div className="mb-2 text-5xl">📷</div>
-                <p className="text-sm">摄像头未启动</p>
-              </div>
+        {/* Right: Controls */}
+        <div style={{ width: 280, flexShrink: 0 }}>
+          {/* Error */}
+          {error && (
+            <div
+              style={{
+                marginBottom: 16,
+                padding: '10px 14px',
+                border: '1px solid var(--swiss-red)',
+                fontSize: 12,
+                color: 'var(--swiss-red)',
+              }}
+            >
+              {error}
             </div>
           )}
-        </div>
 
-        {/* Error message */}
-        {error && (
-          <div className="mb-4 rounded-lg border border-red-800/50 bg-red-950/30 px-4 py-3 text-sm text-red-400">
-            {error}
-          </div>
-        )}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {/* Session ID */}
+            <div>
+              <label htmlFor="cam-session-id" className="swiss-label" style={{ marginBottom: 6, display: 'block' }}>
+                Session ID
+              </label>
+              <input
+                id="cam-session-id"
+                type="text"
+                value={sessionId}
+                onChange={(e) => setSessionId(e.target.value)}
+                placeholder="enter session id..."
+                className="swiss-input"
+              />
+            </div>
 
-        {/* Controls */}
-        <div className="space-y-4">
-          {/* Session ID input */}
-          <div>
-            <label
-              htmlFor="session-id"
-              className="mb-1.5 block text-xs font-medium text-gray-400 uppercase tracking-wider"
-            >
-              Session ID
-            </label>
-            <input
-              id="session-id"
-              type="text"
-              value={sessionId}
-              onChange={(e) => setSessionId(e.target.value)}
-              placeholder="输入 Session ID..."
-              className="w-full rounded-lg border border-gray-700 bg-gray-900/60 px-4 py-2.5 text-sm text-white placeholder-gray-500 outline-none transition-colors focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
-            />
-          </div>
+            {/* Camera Label */}
+            <div>
+              <label htmlFor="cam-label" className="swiss-label" style={{ marginBottom: 6, display: 'block' }}>
+                Camera Label
+              </label>
+              <input
+                id="cam-label"
+                type="text"
+                value={cameraLabel}
+                onChange={(e) => setCameraLabel(e.target.value)}
+                placeholder="e.g. Speaker, Wide, Close-up"
+                className="swiss-input"
+              />
+            </div>
 
-          {/* Camera Label input */}
-          <div>
-            <label
-              htmlFor="camera-label"
-              className="mb-1.5 block text-xs font-medium text-gray-400 uppercase tracking-wider"
-            >
-              Camera Label
-            </label>
-            <input
-              id="camera-label"
-              type="text"
-              value={cameraLabel}
-              onChange={(e) => setCameraLabel(e.target.value)}
-              placeholder="摄像头标签"
-              className="w-full rounded-lg border border-gray-700 bg-gray-900/60 px-4 py-2.5 text-sm text-white placeholder-gray-500 outline-none transition-colors focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
-            />
-          </div>
-
-          {/* Action buttons */}
-          <div className="flex gap-3">
-            <button
-              onClick={startCamera}
-              disabled={cameraActive}
-              className="flex-1 rounded-lg border border-gray-700 bg-gray-900/40 px-4 py-2.5 text-sm font-medium text-white transition-all hover:border-indigo-500/50 hover:bg-indigo-950/30 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {cameraActive ? '摄像头已启动' : '启动摄像头'}
-            </button>
-
-            <button
-              onClick={handleConnect}
-              disabled={connected}
-              className="flex-1 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 px-4 py-2.5 text-sm font-medium text-white transition-all hover:from-indigo-500 hover:to-purple-500 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {connected ? '已连接' : '连接'}
-            </button>
+            {/* Actions */}
+            <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
+              <button
+                onClick={startCamera}
+                disabled={cameraActive}
+                className="swiss-btn swiss-btn-secondary"
+                style={{ flex: 1 }}
+              >
+                {cameraActive ? 'Camera Active' : 'Start Camera'}
+              </button>
+              <button
+                onClick={handleConnect}
+                disabled={connected}
+                className="swiss-btn swiss-btn-primary"
+                style={{ flex: 1 }}
+              >
+                {connected ? 'Connected' : 'Connect'}
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -212,8 +247,8 @@ function CameraContent() {
 export default function CameraPage() {
   return (
     <Suspense fallback={
-      <main className="flex min-h-screen items-center justify-center bg-[#0a0a0f]">
-        <p className="text-gray-400">加载中...</p>
+      <main style={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', background: 'var(--swiss-white)' }}>
+        <p className="swiss-body" style={{ color: 'var(--swiss-gray-400)' }}>Loading...</p>
       </main>
     }>
       <CameraContent />

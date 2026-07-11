@@ -16,14 +16,20 @@ import { SignalingClient, getDefaultClient } from '../lib/signaling';
 import type { DirectorDecision, DirectorDecisionMessage } from '../lib/types';
 
 // ------- Simulated camera data -------
-const CAMERA_COLORS = [
-  'from-blue-600 to-blue-800',
-  'from-emerald-600 to-emerald-800',
-  'from-amber-600 to-amber-800',
-  'from-rose-600 to-rose-800',
+const CAMERA_SWISS_COLORS = [
+  { bg: '#111111', label: 'CAM 01 — Speaker' },
+  { bg: '#333333', label: 'CAM 02 — Wide' },
+  { bg: '#555555', label: 'CAM 03 — Overhead' },
+  { bg: '#777777', label: 'CAM 04 — Audience' },
 ];
 
-const CAMERA_LABELS = ['摄像头 1', '摄像头 2', '摄像头 3', '摄像头 4'];
+const SWITCH_REASONS_EN = [
+  'AI detected speaker movement to center frame',
+  'AI detected shift in audience attention',
+  'AI auto-switched to optimal camera angle',
+  'AI scene recognition: whiteboard content detected',
+  'AI detected key visual content in frame',
+];
 
 // ------- Component -------
 
@@ -36,7 +42,7 @@ function DirectorContent() {
   const [connected, setConnected] = useState(false);
   const [programIndex, setProgramIndex] = useState(0);
   const [aiMode, setAiMode] = useState(false);
-  const [lastReason, setLastReason] = useState<string>('等待切换...');
+  const [lastReason, setLastReason] = useState<string>('Awaiting switch...');
   const [decisions, setDecisions] = useState<DirectorDecision[]>([]);
   const aiTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -56,10 +62,9 @@ function DirectorContent() {
         const decision = decisionMsg.decision;
         setDecisions((prev) => [decision, ...prev].slice(0, 50));
         setLastReason(decision.reason);
-        // Find the camera index and switch program
         if (decision.camera_id !== null) {
           const idx = decision.camera_id - 1;
-          if (idx >= 0 && idx < CAMERA_LABELS.length) {
+          if (idx >= 0 && idx < CAMERA_SWISS_COLORS.length) {
             setProgramIndex(idx);
           }
         }
@@ -84,15 +89,8 @@ function DirectorContent() {
   useEffect(() => {
     if (aiMode) {
       aiTimerRef.current = setInterval(() => {
-        setProgramIndex((prev) => (prev + 1) % CAMERA_LABELS.length);
-        const reasons = [
-          'AI 检测到主讲人移动',
-          'AI 检测到观众注意力变化',
-          'AI 自动切换至最佳视角',
-          'AI 场景识别: 正在展示白板内容',
-          'AI 检测到重点内容',
-        ];
-        const reason = reasons[Math.floor(Math.random() * reasons.length)];
+        setProgramIndex((prev) => (prev + 1) % CAMERA_SWISS_COLORS.length);
+        const reason = SWITCH_REASONS_EN[Math.floor(Math.random() * SWITCH_REASONS_EN.length)];
         setLastReason(reason);
       }, 2500);
     } else {
@@ -111,8 +109,8 @@ function DirectorContent() {
 
   // ---- Manual switch ----
   const handleManualSwitch = useCallback(() => {
-    setProgramIndex((prev) => (prev + 1) % CAMERA_LABELS.length);
-    setLastReason('手动切换至下一个摄像头');
+    setProgramIndex((prev) => (prev + 1) % CAMERA_SWISS_COLORS.length);
+    setLastReason('Manual switch to next camera');
   }, []);
 
   // ---- Toggle AI mode ----
@@ -120,169 +118,223 @@ function DirectorContent() {
     setAiMode((prev) => !prev);
   }, []);
 
+  const program = CAMERA_SWISS_COLORS[programIndex];
+
   return (
-    <main className="flex min-h-screen flex-col bg-[#0a0a0f] text-white">
-      {/* ===== Top Navigation Bar ===== */}
-      <header className="flex items-center justify-between border-b border-gray-800 px-6 py-3">
-        <div className="flex items-center gap-4">
-          <h1 className="text-base font-bold tracking-tight">
-            Autonomous AI Production Director
-          </h1>
-          <span className="text-xs text-gray-500">|</span>
-          <span className="text-sm text-gray-400">
-            房间: <span className="text-indigo-400">{roomId}</span>
+    <main className="flex min-h-screen flex-col" style={{ background: 'var(--swiss-white)' }}>
+      {/* Red accent bar */}
+      <div className="swiss-accent" style={{ width: '100%', height: 4 }} />
+
+      {/* ===== Header ===== */}
+      <header
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '14px 24px',
+          borderBottom: '1px solid var(--swiss-gray-100)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <span className="swiss-h2" style={{ color: 'var(--swiss-black)', letterSpacing: '0.08em' }}>
+            Director Console
+          </span>
+          <span style={{ color: 'var(--swiss-gray-200)', fontSize: 12 }}>|</span>
+          <span className="swiss-label" style={{ color: 'var(--swiss-gray-400)' }}>
+            Room: <span style={{ color: 'var(--swiss-black)', fontWeight: 500 }}>{roomId}</span>
           </span>
         </div>
-        <div className="flex items-center gap-2">
-          <span
-            className={`inline-block h-2.5 w-2.5 rounded-full ${
-              connected ? 'bg-green-500' : 'bg-red-500'
-            }`}
-          />
-          <span className="text-sm text-gray-400">
-            {connected ? '已连接' : '未连接'}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span className={`swiss-dot ${connected ? 'swiss-dot--active' : 'swiss-dot--inactive'}`} />
+          <span className="swiss-label" style={{ color: 'var(--swiss-gray-400)' }}>
+            {connected ? 'Connected' : 'Disconnected'}
           </span>
         </div>
       </header>
 
       {/* ===== Main Content ===== */}
-      <div className="flex flex-1 flex-col gap-6 p-6 lg:flex-row">
-        {/* ===== Left / Top: Multiview Grid ===== */}
-        <div className="flex-1">
-          <h2 className="mb-3 text-xs font-medium uppercase tracking-wider text-gray-500">
-            Multiview
-          </h2>
-          <div className="grid grid-cols-2 gap-3">
-            {CAMERA_LABELS.map((label, index) => (
-              <div
-                key={index}
-                className={`relative overflow-hidden rounded-xl transition-all duration-300 ${
-                  index === programIndex
-                    ? 'ring-2 ring-green-500 ring-offset-2 ring-offset-[#0a0a0f]'
-                    : 'ring-1 ring-gray-700/50'
-                }`}
-              >
-                {/* Simulated camera feed */}
+      <div className="flex flex-1" style={{ padding: 24, gap: 24 }}>
+        {/* ===== Multiview Grid (Left) ===== */}
+        <div className="flex-1" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <span className="swiss-h2">Multiview</span>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            {CAMERA_SWISS_COLORS.map((cam, index) => {
+              const isProgram = index === programIndex;
+              return (
                 <div
-                  className={`flex aspect-video items-center justify-center bg-gradient-to-br ${CAMERA_COLORS[index]}`}
+                  key={index}
+                  style={{
+                    position: 'relative',
+                    aspectRatio: '16 / 9',
+                    background: cam.bg,
+                    border: isProgram ? '2px solid var(--swiss-red)' : '1px solid var(--swiss-gray-100)',
+                    transition: 'border 0.2s ease',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'default',
+                  }}
                 >
-                  <div className="text-center">
-                    <div className="mb-1 text-3xl">
-                      {index === 0 ? '👤' : index === 1 ? '📋' : index === 2 ? '🖥️' : '👥'}
-                    </div>
-                    <div className="text-sm font-medium text-white/90">
-                      {label}
-                    </div>
-                    {index === programIndex && (
-                      <div className="mt-1 inline-block rounded bg-green-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-green-400">
-                        Program
+                  <div style={{ textAlign: 'center' }}>
+                    <span
+                      style={{
+                        fontFamily: 'var(--font-sans)',
+                        fontWeight: 700,
+                        fontSize: 10,
+                        letterSpacing: '0.15em',
+                        textTransform: 'uppercase',
+                        color: 'rgba(255,255,255,0.85)',
+                      }}
+                    >
+                      {cam.label}
+                    </span>
+                    {isProgram && (
+                      <div
+                        style={{
+                          marginTop: 6,
+                          fontFamily: 'var(--font-sans)',
+                          fontWeight: 700,
+                          fontSize: 8,
+                          letterSpacing: '0.2em',
+                          textTransform: 'uppercase',
+                          color: 'var(--swiss-red)',
+                        }}
+                      >
+                        ● Program
                       </div>
                     )}
                   </div>
                 </div>
-
-                {/* Camera label overlay */}
-                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent px-3 py-2">
-                  <span className="text-xs font-medium text-white">
-                    {label}
-                  </span>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
-        {/* ===== Right / Bottom: Program + Controls ===== */}
-        <div className="w-full lg:w-96 xl:w-[28rem]">
+        {/* ===== Program + Controls (Right) ===== */}
+        <div style={{ width: 340, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
           {/* Program Preview */}
-          <div className="mb-4">
-            <h2 className="mb-3 text-xs font-medium uppercase tracking-wider text-gray-500">
-              Program
-            </h2>
+          <div>
+            <span className="swiss-h2" style={{ marginBottom: 10, display: 'block' }}>Program</span>
             <div
-              className={`overflow-hidden rounded-2xl ring-2 ${
-                aiMode
-                  ? 'ring-purple-500/50'
-                  : 'ring-green-500/50'
-              } transition-all duration-300`}
+              style={{
+                position: 'relative',
+                aspectRatio: '16 / 9',
+                background: program.bg,
+                border: aiMode ? '2px solid var(--swiss-red)' : '2px solid var(--swiss-black)',
+                transition: 'border 0.2s ease',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
             >
-              <div
-                className={`flex aspect-video items-center justify-center bg-gradient-to-br ${CAMERA_COLORS[programIndex]}`}
-              >
-                <div className="text-center">
-                  <div className="mb-2 text-6xl">
-                    {programIndex === 0
-                      ? '👤'
-                      : programIndex === 1
-                      ? '📋'
-                      : programIndex === 2
-                      ? '🖥️'
-                      : '👥'}
-                  </div>
-                  <div className="text-xl font-bold text-white">
-                    {CAMERA_LABELS[programIndex]}
-                  </div>
-                </div>
+              <div style={{ textAlign: 'center' }}>
+                <span
+                  style={{
+                    fontFamily: 'var(--font-sans)',
+                    fontWeight: 700,
+                    fontSize: 13,
+                    letterSpacing: '0.12em',
+                    textTransform: 'uppercase',
+                    color: 'rgba(255,255,255,0.9)',
+                  }}
+                >
+                  {program.label}
+                </span>
               </div>
             </div>
           </div>
 
           {/* Controls */}
-          <div className="mb-4 space-y-3">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <button
               onClick={handleManualSwitch}
-              className="w-full rounded-lg border border-gray-700 bg-gray-900/40 px-4 py-3 text-sm font-medium text-white transition-all hover:border-indigo-500/50 hover:bg-indigo-950/30 active:scale-[0.98]"
+              className="swiss-btn swiss-btn-secondary"
+              style={{ justifyContent: 'center', width: '100%' }}
             >
-              手动切换
+              Manual Switch
             </button>
-
             <button
               onClick={handleToggleAiMode}
-              className={`w-full rounded-lg px-4 py-3 text-sm font-medium transition-all active:scale-[0.98] ${
-                aiMode
-                  ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg shadow-purple-600/25'
-                  : 'border border-gray-700 bg-gray-900/40 text-gray-400 hover:border-purple-500/50 hover:bg-purple-950/30'
-              }`}
+              className="swiss-btn"
+              style={{
+                justifyContent: 'center',
+                width: '100%',
+                background: aiMode ? 'var(--swiss-red)' : 'transparent',
+                color: aiMode ? 'var(--swiss-white)' : 'var(--swiss-black)',
+                border: aiMode ? 'none' : '1px solid var(--swiss-gray-200)',
+              }}
             >
-              {aiMode ? 'AI 自动模式 (已开启)' : 'AI 自动模式 (已关闭)'}
+              {aiMode ? 'AI Mode: ON' : 'AI Mode: OFF'}
             </button>
           </div>
 
-          {/* Switch reason */}
-          <div className="mb-4 rounded-xl border border-gray-800 bg-gray-900/40 px-4 py-3">
-            <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-gray-500">
-              切换原因
-            </div>
-            <p className="text-sm text-gray-300">{lastReason}</p>
+          {/* Switch Reason */}
+          <div
+            style={{
+              border: '1px solid var(--swiss-gray-100)',
+              padding: '12px 14px',
+            }}
+          >
+            <span className="swiss-h3" style={{ marginBottom: 6, display: 'block' }}>Switch Reason</span>
+            <p className="swiss-body" style={{ color: 'var(--swiss-gray-500)', margin: 0 }}>
+              {lastReason}
+            </p>
           </div>
 
-          {/* Decision history */}
-          <div>
-            <h3 className="mb-2 text-xs font-medium uppercase tracking-wider text-gray-500">
-              切换历史 ({decisions.length})
-            </h3>
-            <div className="max-h-64 space-y-1.5 overflow-y-auto">
+          {/* Decision History */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <span className="swiss-h3" style={{ marginBottom: 2, display: 'block' }}>
+              History ({decisions.length})
+            </span>
+            <div style={{ maxHeight: 200, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
               {decisions.length === 0 ? (
-                <p className="py-4 text-center text-xs text-gray-600">
-                  暂无切换记录
+                <p className="swiss-body" style={{ color: 'var(--swiss-gray-300)', textAlign: 'center', padding: '16px 0', margin: 0 }}>
+                  No switches recorded yet
                 </p>
               ) : (
                 decisions.map((d, i) => (
                   <div
                     key={d.id || i}
-                    className="rounded-lg border border-gray-800 bg-gray-900/20 px-3 py-2"
+                    style={{
+                      padding: '8px 10px',
+                      border: '1px solid var(--swiss-gray-100)',
+                    }}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-indigo-400">
-                        {d.camera_id !== null
-                          ? `摄像头 ${d.camera_id}`
-                          : '无'}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 2 }}>
+                      <span
+                        style={{
+                          fontFamily: 'var(--font-sans)',
+                          fontWeight: 700,
+                          fontSize: 10,
+                          letterSpacing: '0.05em',
+                          color: 'var(--swiss-black)',
+                        }}
+                      >
+                        {d.camera_id !== null ? `CAM ${d.camera_id}` : '—'}
                       </span>
-                      <span className="text-[10px] text-gray-600">
+                      <span
+                        style={{
+                          fontFamily: 'var(--font-sans)',
+                          fontWeight: 300,
+                          fontSize: 10,
+                          color: 'var(--swiss-gray-400)',
+                        }}
+                      >
                         {new Date(d.timestamp).toLocaleTimeString()}
                       </span>
                     </div>
-                    <p className="mt-0.5 text-xs text-gray-400">{d.reason}</p>
+                    <p
+                      style={{
+                        margin: 0,
+                        fontFamily: 'var(--font-sans)',
+                        fontWeight: 300,
+                        fontSize: 11,
+                        color: 'var(--swiss-gray-500)',
+                        lineHeight: 1.4,
+                      }}
+                    >
+                      {d.reason}
+                    </p>
                   </div>
                 ))
               )}
@@ -298,8 +350,8 @@ function DirectorContent() {
 export default function DirectorPage() {
   return (
     <Suspense fallback={
-      <main className="flex min-h-screen items-center justify-center bg-[#0a0a0f]">
-        <p className="text-gray-400">加载中...</p>
+      <main style={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', background: 'var(--swiss-white)' }}>
+        <p className="swiss-body" style={{ color: 'var(--swiss-gray-400)' }}>Loading...</p>
       </main>
     }>
       <DirectorContent />
